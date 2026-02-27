@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Builder Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+
+        * { box-sizing: border-box; }
+        body { font-family: 'Noto Sans JP', sans-serif; background-color: #f1f5f9; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* スクロールバー非表示ユーティリティ */
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 選択済みカード */
+        .selected-card {
+            border-color: #2563eb !important;
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.15), 0 4px 16px rgba(37,99,235,0.14) !important;
+        }
+        .selected-card .style-name { color: #1d4ed8 !important; }
+
+        /* カラーフィルター/テーマボタン */
+        .color-filter-btn.active, .theme-btn.active {
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+            color: #1d4ed8;
+            font-weight: 700;
+            box-shadow: 0 0 0 2px rgba(59,130,246,0.3);
+        }
+
+        /* モードボタン */
+        .mode-btn.active {
+            background-color: #1e293b;
+            color: #ffffff;
+            border-color: #1e293b;
+        }
+
+        /* カテゴリフィルターボタン */
+        .cat-btn {
+            position: relative;
+            overflow: hidden;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        /* 言語ボタン */
+        .lang-btn.active {
+            background-color: #1e40af;
+            color: #ffffff;
+            border-color: #1e40af;
+        }
+
+        /* ステップ番号 */
+        .step-badge {
+            background: linear-gradient(135deg, #1e293b, #334155);
+            color: white;
+            width: 26px; height: 26px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        /* スタイルカード — 左ボーダーアクセント */
+        .style-card {
+            transition: all 0.18s ease;
+            border: 2px solid #e2e8f0;
+            border-left-width: 6px !important;
+        }
+        .style-card:hover {
+            box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+        /* カテゴリ別左ボーダー色 */
+        .style-card[data-cat="ビジネス・ロジカル"]    { border-left-color: #3b82f6 !important; }
+        .style-card[data-cat="エディトリアル・ナラティブ"] { border-left-color: #8b5cf6 !important; }
+        .style-card[data-cat="ミニマル・アート"]      { border-left-color: #f43f5e !important; }
+        .style-card[data-cat="ナチュラル・オーガニック"] { border-left-color: #10b981 !important; }
+        .style-card[data-cat="デジタル・インパクト"]  { border-left-color: #6366f1 !important; }
+        
+        .selected-card { border-left-color: #2563eb !important; border-color: #2563eb !important; }
+
+        /* パレットカードホバー */
+        .palette-card:hover {
+            border-color: #60a5fa;
+            box-shadow: 0 4px 12px rgba(37,99,235,0.1);
+            transform: translateY(-1px);
+        }
+        .palette-card { transition: all 0.15s ease; }
+
+        /* ターゲットカードのスクロールバー非表示 */
+        #target-container::-webkit-scrollbar { display: none; }
+        #target-container { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* コピーボタンのシャイン */
+        @keyframes shine {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+        #copy-btn:hover {
+            background-size: 200% auto;
+            animation: shine 1.5s linear infinite;
+        }
+
+        /* フッターのグラデーション境界 */
+        .footer-bar {
+            background: rgba(255,255,255,0.97);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid #e2e8f0;
+            box-shadow: 0 -4px 24px rgba(0,0,0,0.06);
+        }
+
+        html { scroll-behavior: smooth; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+<!-- ═══════════════════ HEADER ═══════════════════ -->
+<header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center text-white font-black text-lg shadow-md flex-shrink-0">P</div>
+            <div class="min-w-0">
+                <h1 class="text-lg font-black tracking-tight leading-tight text-slate-900">Prompt Builder <span class="text-blue-600">Pro</span></h1>
+                <p class="text-[10px] text-slate-400 leading-tight hidden sm:block">スタイル × 配色 × ターゲットを組み合わせてプロンプトを生成</p>
+            </div>
+        </div>
+        <!-- 進捗インジケーター -->
+        <div class="hidden md:flex items-center gap-1 text-xs text-slate-500">
+            <span id="prog-style" class="px-2 py-1 rounded-md bg-slate-100 font-medium transition-all">① スタイル</span>
+            <span class="text-slate-300">›</span>
+            <span id="prog-palette" class="px-2 py-1 rounded-md bg-slate-100 font-medium transition-all">② 配色</span>
+            <span class="text-slate-300">›</span>
+            <span id="prog-target" class="px-2 py-1 rounded-md bg-slate-100 font-medium transition-all">③ ターゲット</span>
+        </div>
+    </div>
+</header>
+
+<!-- ═══════════════════ MAIN ═══════════════════ -->
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-44">
+
+    <!-- ──────────── SECTION 1: スタイル ──────────── -->
+    <section class="mb-12">
+        <div class="flex items-center justify-between mb-5 pb-3 border-b-2 border-slate-200">
+            <h2 class="text-xl font-black flex items-center gap-2.5 text-slate-900">
+                <span class="step-badge">1</span>
+                デザインスタイルを選択
+            </h2>
+            <span class="text-sm font-bold text-slate-400 bg-slate-100 px-3 py-1 rounded-full">16種</span>
+        </div>
+
+        <!-- カテゴリフィルター -->
+        <div id="style-cat-bar" class="flex flex-nowrap items-center gap-2 mb-5 overflow-x-auto pb-2 scrollbar-hide w-full"></div>
+
+        <!-- スタイルカード グリッド -->
+        <div id="style-container" class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+    </section>
+
+    <!-- ──────────── SECTION 2: カラーパレット ──────────── -->
+    <section class="mb-12">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-5 pb-3 border-b-2 border-slate-200 gap-2">
+            <h2 class="text-xl font-black flex items-center gap-2.5 text-slate-900">
+                <span class="step-badge">2</span>
+                カラーパレットを選択
+                <span class="text-sm font-normal text-slate-400 ml-1">構成比率ガイド</span>
+            </h2>
+            <span class="text-xs font-bold text-slate-400 bg-slate-100 px-3 py-1 rounded-full self-start sm:self-auto">プロ視点の配色理論適用</span>
+        </div>
+
+        <!-- 配色プレビューバー -->
+        <div class="mb-6 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center gap-2 mb-3">
+                <span class="text-sm font-bold text-slate-700">現在の配色バランス</span>
+                <span class="text-[10px] text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">パレット選択で連動</span>
+            </div>
+            <div class="h-11 w-full flex rounded-xl overflow-hidden shadow-inner mb-4 border border-slate-200">
+                <div id="guide-bar-base"   class="transition-all duration-500 flex items-center justify-center text-xs font-bold" style="width:60%;background:#e2e8f0;color:#64748b">ベース 60%</div>
+                <div id="guide-bar-main"   class="transition-all duration-500 flex items-center justify-center text-[10px] font-bold" style="width:25%;background:#334155;color:#fff">メイン</div>
+                <div id="guide-bar-sub"    class="transition-all duration-500 flex items-center justify-center text-[10px]" style="width:10%;background:#cbd5e1;color:#475569">サブ</div>
+                <div id="guide-bar-accent" class="transition-all duration-500 flex items-center justify-center text-[9px] font-black overflow-visible whitespace-nowrap z-10" style="width:5%;background:#3b82f6;color:#fff">アクセント</div>
+            </div>
+            <div class="flex flex-wrap gap-4">
+                <div class="flex items-center gap-1.5"><div id="guide-dot-base"   class="w-4 h-4 rounded-md border border-slate-300 shadow-sm" style="background:#e2e8f0"></div><span class="text-xs text-slate-600 font-medium">ベース（背景・余白）</span></div>
+                <div class="flex items-center gap-1.5"><div id="guide-dot-main"   class="w-4 h-4 rounded-md shadow-sm" style="background:#334155"></div><span class="text-xs text-slate-600 font-medium">メイン（見出し・枠）</span></div>
+                <div id="label-sub-wrap" class="flex items-center gap-1.5"><div id="guide-dot-sub" class="w-4 h-4 rounded-md shadow-sm" style="background:#cbd5e1"></div><span class="text-xs text-slate-600 font-medium">サブ（図表・補足）</span></div>
+                <div class="flex items-center gap-1.5"><div id="guide-dot-accent" class="w-4 h-4 rounded-md shadow-sm" style="background:#3b82f6"></div><span class="text-xs text-slate-600 font-medium">アクセント（最重要）</span></div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-5">
+            <!-- ① 構成選択 -->
+            <div class="md:col-span-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-sm font-bold text-slate-700 mb-3">① 配色の構成を選択</p>
+                <div class="flex gap-2">
+                    <button id="mode-3color" class="mode-btn active flex-1 py-2 px-3 rounded-xl border border-slate-200 text-sm font-bold transition-all">3色構成 <span class="text-[10px] font-normal opacity-70">推奨</span></button>
+                    <button id="mode-4color" class="mode-btn flex-1 py-2 px-3 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold transition-all">4色構成 <span class="text-[10px] font-normal opacity-70">リッチ</span></button>
+                </div>
+                <p id="mode-desc" class="text-[11px] text-slate-400 mt-2 leading-relaxed">割合：ベース70% / メイン25% / アクセント5%</p>
+            </div>
+
+            <!-- ② カラーフィルター -->
+            <div class="md:col-span-8 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-sm font-bold text-slate-700 mb-3">② ベース（背景）の色系統を選択</p>
+                <div id="color-filter-container" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            </div>
+        </div>
+
+        <!-- ③ 配色イメージの選択 -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm mb-5">
+            <p class="text-sm font-bold text-slate-700 mb-3">③ 配色イメージ（テーマ）を選択</p>
+            <div id="theme-filter-container" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- ④ パレット一覧 -->
+        <div>
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-3 gap-2">
+                <p class="text-sm font-bold text-slate-700 flex items-center flex-wrap gap-2">
+                    ④ 詳細な組み合わせを選択
+                    <span class="text-[11px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">※一番下の「カスタム」から自由に色を編集できます</span>
+                </p>
+                <span id="palette-count" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100 flex-shrink-0"></span>
+            </div>
+            <div id="palette-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 min-h-[160px]"></div>
+            <div id="no-palette-msg" class="hidden text-center py-12 text-slate-400 text-sm bg-white rounded-2xl border border-dashed border-slate-300">読み込み中...</div>
+        </div>
+    </section>
+
+    <!-- ──────────── SECTION 3: ターゲット ──────────── -->
+    <section class="mb-8">
+        <div class="flex items-center justify-between mb-5 pb-3 border-b-2 border-slate-200">
+            <h2 class="text-xl font-black flex items-center gap-2.5 text-slate-900">
+                <span class="step-badge">3</span>
+                対象者（ターゲット）を選択
+            </h2>
+            <span class="text-sm font-bold text-slate-400 bg-slate-100 px-3 py-1 rounded-full">10種</span>
+        </div>
+        <div id="target-container" class="flex flex-wrap w-full gap-1.5 md:gap-2"></div>
+    </section>
+
+</main>
+
+<!-- ═══════════════════ FOOTER ACTION BAR ═══════════════════ -->
+<div class="footer-bar fixed bottom-0 left-0 w-full z-50 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+
+        <!-- 現在の選択サマリー -->
+        <div class="flex-1 min-w-0">
+            <div class="text-[10px] text-slate-400 font-medium mb-0.5 uppercase tracking-wide">現在の設定</div>
+            <div id="summary-text" class="text-sm font-bold text-slate-700 truncate">スタイル・配色・ターゲットを選択してください</div>
+        </div>
+
+        <!-- 言語選択 + コピーボタン -->
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <!-- 言語選択UI -->
+            <div class="flex items-center gap-1 bg-slate-100 rounded-xl p-1">
+                <button id="lang-ja" class="lang-btn active text-xs font-bold px-3 py-2 rounded-lg border border-transparent transition-all" data-lang="ja">🇯🇵 日本語</button>
+                <button id="lang-en" class="lang-btn text-xs font-bold px-3 py-2 rounded-lg border border-transparent transition-all text-slate-500" data-lang="en">🇺🇸 English</button>
+                <button id="lang-zh" class="lang-btn text-xs font-bold px-3 py-2 rounded-lg border border-transparent transition-all text-slate-500" data-lang="zh">🇨🇳 中文</button>
+            </div>
+
+            <!-- プロンプトコピーボタン -->
+            <button id="copy-btn" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-7 py-3 rounded-xl font-bold shadow-lg shadow-blue-600/25 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2 text-sm whitespace-nowrap">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                プロンプトをコピー
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════ TOAST ═══════════════════ -->
+<div id="toast" class="fixed top-20 right-4 bg-slate-900 text-white px-5 py-4 rounded-2xl shadow-2xl transition-all duration-300 transform -translate-y-[200%] opacity-0 z-[100] flex items-center gap-3 max-w-xs">
+    <div id="toast-icon" class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+    </div>
+    <div>
+        <div id="toast-title" class="font-bold text-sm">コピー完了！</div>
+        <div id="toast-msg" class="text-xs text-slate-400">クリップボードに保存しました</div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+// ══════════════════════════════════════════════════════════
+// 1. DATA DEFINITIONS
+// ══════════════════════════════════════════════════════════
+
+const langConfig = {
+    ja: { label: '日本語', instruction: 'すべてのテキスト・見出し・ラベル・注釈は必ず日本語で記述してください。英語・中国語など他言語の混在を禁止します。' },
+    en: { label: 'English', instruction: 'All text, headings, labels, and annotations must be written in English only. No mixing of other languages.' },
+    zh: { label: '中文',    instruction: '所有文字、标题、标签和注释必须用中文书写。禁止混入其他语言。' },
+};
+let activeLang = 'ja';
+
+const styles = [
+    // ── Ⅰ. ビジネス・ロジカル ──
+    {   id:'s1', name:'ビジネス標準', desc:'信頼感と見やすさを両立した王道クリーンスタイル',
+        uses:['報告書','提案書','営業','経営会議'], category:'ビジネス・ロジカル',
+        part1:'無駄な装飾を排除し、情報の正確さと信頼感を最優先に設計されたクリーンなビジネススタイル。視覚的ノイズを徹底的に排して内容そのものを前面に出す。見出し・本文・データの3階層タイポグラフィで情報の重み付けを明確化する',
+        part2:'タイトル・サブタイトル・本文・データの4要素をZ字の視線導線に沿って配置する論理的グリッドレイアウト。スライド左上に最重要メッセージ・右下にネクストアクションを固定し、説明なしに読み取れる自走型の構成。ボックス区切りで情報領域を明確に分割する' },
+    {   id:'s2', name:'戦略ロジック', desc:'主張→根拠→結論の流れを視覚的に強制するピッチスタイル',
+        uses:['提案書','企画書','経営会議','ピッチ'], category:'ビジネス・ロジカル',
+        part1:'情報の論理構造を最優先に設計されたビジネス＋ピッチ融合スタイル。大胆なキーメッセージを画面の中心に据え、ロジックツリーや3カラムの根拠ブロックで主張・根拠・結論の流れを視覚的に強制する。シンプルなアイコンと数値の巨大表示で意思決定者の直感に訴える',
+        part2:'スライド上部に課題・主張を1行で断言するタイトルバーを配置し、中央エリアをロジックツリーまたは3カラムの根拠ブロックで分割。画面の50%以上をキーメッセージまたはビジュアルで占有するフルブリード構成と、右下にアクションポイントを枠囲みで強調するSCQ（状況・複雑化・解決）構造を組み合わせた重力レイアウト' },
+    {   id:'s3', name:'データダッシュボード', desc:'数字・グラフ・KPIを主役にした分析特化スタイル',
+        uses:['報告書','IR・決算','経営会議','分析'], category:'ビジネス・ロジカル',
+        part1:'グラフ・チャート・KPIカードを主役に据えたダッシュボード設計の美学。データインク比（タフティ原則）を最大化し、余分なグリッドラインや装飾を排除することで数値そのものが雄弁に語るクリーンなビジュアライゼーション。数値・グラフ・注釈を三点セットで完結させる',
+        part2:'KPIカードを最上段に横並びで配置し、その下に主要チャートを2:1比率で大小配置するダッシュボード型レイアウト。各グラフにインラインで注釈・単位・出典を埋め込み凡例は最小化。余白をデータ同士の関係性を示すために戦略的に活用する' },
+
+    // ── Ⅱ. エディトリアル・ナラティブ ──
+    {   id:'s4', name:'エディトリアル誌面', desc:'書籍・雑誌の美学で格調と実績を伝える誌面スタイル',
+        uses:['IR・決算','会社案内','記念誌','ブランド'], category:'エディトリアル・ナラティブ',
+        part1:'上場企業のIR資料・統合報告書・会社案内に見られる格調と信頼感を兼ね備えたエディトリアルスタイル。ファッション誌のような大胆なビジュアル配置と美しいタイポグラフィが特徴で、写真とデータを組み合わせ、余白を贅沢に使いながら実績と将来性を訴求する',
+        part2:'左ページを大判写真・右ページをテキスト＋データの見開き構造を基本とし、章の冒頭に全面ビジュアルの扉ページを挟む。見出しを本文の4〜6倍のサイズで配置するジャンプ率高めの構成と、左右非対称の2カラムでリズムと緩急を生み出す書籍型レイアウト' },
+    {   id:'s5', name:'ストーリー感情型', desc:'物語の力で心を動かすナラティブ・エモーショナルスタイル',
+        uses:['ブランド','採用','会社紹介','社史'], category:'エディトリアル・ナラティブ',
+        part1:'ブランドの誕生秘話・採用資料・社史など感情に訴える物語を語るためのナラティブ重視スタイル。章立て構造と情景を想起させる大きなビジュアルを交互に配置し、読者がページをめくるたびにストーリーの世界に引き込まれるような映画の脚本構造を持つエモーショナルなデザイン',
+        part2:'「大見出し＋全面ビジュアル」の章扉ページと「本文＋小画像」の展開ページを交互に繰り返す起承転結構造。各スライドにページ進行を感じさせる通し番号または章タイトルを添え、読者が物語の中に自分の位置を感じられるナラティブ進行レイアウト' },
+    {   id:'s6', name:'セールス訴求', desc:'共感→証拠→CTAの流れで購買・採用を促す訴求スタイル',
+        uses:['営業','採用','チラシ','提案書'], category:'エディトリアル・ナラティブ',
+        part1:'顧客・求職者の課題と解決策を感情と数字の両面から訴求する、親しみやすく説得力のあるセールスデザイン。大きな数字・お客様の声・ビフォーアフター比較・社員のリアルな声を要所に配置し、「自分ごと化」を促す温かみのあるスタイル',
+        part2:'左側に課題・悩みの共感エリア、右側に解決策・ベネフィットを配置する左右二分割レイアウトを基本とし、「人」の顔写真を大きく配置したグリッドに吹き出し形式のコメントを重ねることで等身大のリアルを表現。下部にCTA（次のアクション）を明確に示すセールスファネル型構成' },
+
+    // ── Ⅲ. ミニマル・アート ──
+    {   id:'s7', name:'ミニマル余白', desc:'余白と静寂で本質だけを伝える引き算の禅的スタイル',
+        uses:['ブランド','発表','式典','デザイン'], category:'ミニマル・アート',
+        part1:'水墨画の筆致と禅の精神を取り入れた極限まで無駄を省いたスタイル。装飾・要素数を徹底的に削ぎ落とし残された一つひとつの要素に強い意味と存在感を持たせる。1スライド1メッセージの原則のもと余白そのものを表現の主体として扱う',
+        part2:'余白を全体の70%以上確保し要素の配置に黄金比を取り入れたミニマルなレイアウト。中央または三分割線の交点に唯一の主要要素を置きそこから視線が静かに広がるよう設計する。フォントは細く線は一本のみという制約を設ける' },
+    {   id:'s8', name:'和モダン', desc:'日本の伝統美と現代デザインを融合させたジャパニーズスタイル',
+        uses:['ブランド','式典','記念誌','会社案内'], category:'ミニマル・アート',
+        part1:'日本の伝統文様や和紙の質感をベースに現代的なフラットデザインを融合させたスタイル。家紋や市松・麻の葉などの伝統紋様をモダンな幾何学として再解釈し、伝統的な「間（ま）」の概念を余白設計に応用することで視覚的な奥行きと静けさを両立させる',
+        part2:'縦書きと横書きを混在させ障子の格子を思わせる規則正しいグリッドレイアウト。要素の密度にメリハリをつけ、縦の流れと横の流れが交差する構造で和の奥行き感を演出。モチーフは薄くベースに敷き本文の可読性を損なわない品格のある構成' },
+    {   id:'s9', name:'高級感プレミアム', desc:'余白と品格でブランド価値を最大化するラグジュアリースタイル',
+        uses:['ブランド','広告','式典','発表'], category:'ミニマル・アート',
+        part1:'高級ブランドのルックブック・ブランドブックを思わせる極限まで洗練された余白と上品なセリフ体タイポグラフィを基調とするスタイル。品格ある配色と全面写真との大胆なコントラストで非日常的な価値と憧れを演出し、ロゴ・見出し・CTAのみの3要素レイアウトで静寂感を作る',
+        part2:'余白を全体の50%以上確保し要素を中央または右寄せに凝縮配置。大判ビジュアルをページ全面に敷きその上にテキストを透過レイヤーで重ねるフルブリードオーバーレイ構成。極限まで削ぎ落とした要素と慎重に選ばれたセリフ体フォントの組み合わせで品格と静寂感を演出する' },
+
+    // ── Ⅳ. ナチュラル・オーガニック ──
+    {   id:'s10', name:'ナチュラル有機', desc:'曲線と温かみで自然のつながりを感じさせるオーガニックスタイル',
+        uses:['CSR・ESG','採用','ウェルネス','ブランド'], category:'ナチュラル・オーガニック',
+        part1:'植物の葉や水の流れのような自然界の柔らかな曲線と、北欧の整然とした機能美を組み合わせたスタイル。過剰な装飾を排し自然素材の質感と誠実さを伝えるクリーンな設計で、「余白＝空気感」として機能させ安心感・温かさ・自然なつながりを感じさせるデザイン',
+        part2:'波打つようなセクション区切りと丸角の情報ブロックを2〜3カラムで整然と並べるレイアウト。有機的な曲線や葉・地球をモチーフにした背景グラフィックを薄くベースに敷き、その上に取り組み紹介や実績数値をアイコン付きカードで視覚化。すべての要素の角を丸角で統一し硬直した印象を排除する' },
+    {   id:'s11', name:'インフォグラフィック', desc:'複雑な情報をアイコンと図で一目でわかるように整理する解説スタイル',
+        uses:['研修','マニュアル','説明資料','教育'], category:'ナチュラル・オーガニック',
+        part1:'複雑な情報・プロセス・比較・手順をアイコン・矢印・図解・数値バッジで視覚化する説明特化スタイル。文字量を最小化し一目で全体像が把握できるよう情報の塊をビジュアルオブジェクトとして再設計する。手順・ロードマップはナンバリングとタイムラインで「今どこにいるか」を常に明示する',
+        part2:'中央に全体フロー・概念図を大きく配置し周囲に詳細説明のコールアウトを放射状または番号順に展開するハブ＆スポーク構造。上部から下部または左から右へ番号付きのステップカードを等間隔に配置するタイムライン構造を組み合わせ、各情報はアイコン・数値・短文の三点セットで完結させる' },
+    {   id:'s12', name:'水彩・手描き', desc:'にじみとぼかしで温もりとアナログ感を演出するアート系スタイル',
+        uses:['ブランド','採用','式典','デザイン'], category:'ナチュラル・オーガニック',
+        part1:'絵の具が紙に滲むような透明感があり境界線の曖昧な優しくアナログなスタイル。デジタルでありながら手描きの温もりと偶発性を感じさせるテクスチャを背景に用い柔らかなグラデーションで全体を包む。すべての要素に有機的なフォルムを与え、直線や直角は極力排除する',
+        part2:'要素の背景に不規則な水彩の染みを配置し全体的にふんわりと浮遊感のあるレイアウト。テキストボックスの背景を半透明の水彩塗りで表現し枠線は使わず色の滲みで区域を示すことで有機的なまとまりを生み出す。波打つようなセクション区切りで各領域を分割する' },
+
+    // ── Ⅴ. デジタル・インパクト ──
+    {   id:'s13', name:'グラスモーフィズム', desc:'半透明レイヤーと奥行きで洗練されたデジタル感を演出するスタイル',
+        uses:['発表','デザイン','SNS','テック'], category:'デジタル・インパクト',
+        part1:'半透明のすりガラスを通して背景が透けて見えるような軽やかで洗練された現代的スタイル。グラデーションのある背景の上に半透明パネルを重ねることで視覚的な奥行きとモダンな浮遊感を生む。要素を複数レイヤーに重ね合わせぼかし効果と淡い境界線で空間の奥行きを表現する',
+        part2:'メインコンテンツを中央の大きなガラスパネルに収め背景のグラデーションが透けて見えることでフラットにならない立体構成を実現するレイアウト。要素の輪郭は細い半透明のボーダーで示し、内部コンテンツは明度差で読みやすさを確保する多重レイヤー構成' },
+    {   id:'s14', name:'ネオン未来', desc:'暗い背景に光るネオンカラーで近未来の世界観を表現するスタイル',
+        uses:['テック','デジタル','発表','SNS'], category:'デジタル・インパクト',
+        part1:'ネオンサインの輝きと暗い夜の都市を思わせるハイテクなスタイル。発光効果を際立たせ近未来のテクノロジーと都市の躍動感を表現する。非対称なグリッドと斜めのラインを活かした動的でアグレッシブな構造で、HUD風のフレームが情報に緊迫感と没入感を与える',
+        part2:'メインビジュアルを画面全面に敷きその上にHUD風のフレームやテキストレイヤーを重ねる多重構造で没入感と情報密度を同時に高めるレイアウト。非対称なグリッドと斜めのラインが視覚的エネルギーを生み出し、ネオンカラーのアクセントが最重要情報を照らす' },
+    {   id:'s15', name:'ポップキャンペーン', desc:'太枠・強コントラスト・大見出しで一瞬で記憶に残るインパクト系スタイル',
+        uses:['SNS','広告','キャンペーン','販促'], category:'デジタル・インパクト',
+        part1:'SNSバナー・販促チラシ・キャンペーン資料に最適な弾むようなレイアウトエネルギーを持つスタイル。太い枠・ベタ塗り・強烈なコントラストを組み合わせ、太字のキャッチコピーを超大胆に配置し、スタンプ風のバッジや吹き出しで「今すぐ行動したい」という衝動を引き起こすプロモーション設計',
+        part2:'キャッチコピーをページ面積の40%以上を占める超大見出しとして配置し周囲に価格・特典・期限などの情報をバッジ・吹き出し・スタンプ形式で不規則にちりばめる多重レイヤーレイアウト。要素同士をあえてずらして配置したり枠からはみ出させたりすることで視覚的エネルギーと緊張感を意図的に生み出す反整列構成' },
+    {   id:'s16', name:'イラスト・マンガ調', desc:'コマ割りとフラット塗りで親しみやすさと躍動感を表現するスタイル',
+        uses:['教育','採用','SNS','デザイン'], category:'デジタル・インパクト',
+        part1:'日本のセルアニメーションのようなフラットな塗りとくっきりした輪郭線のスタイル。80〜90年代のノスタルジックなポップカルチャーの美学も取り入れ、影をグラデーションではなくフラットな階調で表現しポップで親しみやすいキャラクター性と躍動感を全面に打ち出すデザイン',
+        part2:'コミックのコマ割りを意識したパネル構成とダイナミックな視線誘導を促すレイアウト。太い境界線とドロップシャドウを強調したブロック状のカード配置、大小のパネルを不規則に組み合わせた見開き構造でクライマックスシーンを全幅表示することで読み手を次のページへと引き込む構成' },
+];
+
+const targets = [
+    { id:'t1',  name:'一般の方',    role:'専門知識がない一般の方でも直感的に理解できるよう、平易な言葉と親しみやすい表現を用いて' },
+    { id:'t2',  name:'経営者・役員',role:'多忙な意思決定者が一目で重要指標を把握できるよう、要点を絞って論理的かつ説得力のある構成で' },
+    { id:'t3',  name:'初めての方',  role:'専門用語を避け、ステップバイステップでの丁寧な誘導と安心感を与えるわかりやすい表現で' },
+    { id:'t4',  name:'専門家・担当者',role:'高度な情報密度を保ち、詳細なデータや根拠を的確に提示するプロフェッショナル向けの高効率な構成で' },
+    { id:'t5',  name:'お子さん向け',role:'視覚的で楽しく、大きな文字と鮮やかなイラストを多用して、子どもの好奇心を自然に引き出すように' },
+    { id:'t6',  name:'シニア・高齢者',role:'文字を大きめにしてコントラストを高く保ち、迷いが生じないシンプルで明快な構成で' },
+    { id:'t7',  name:'学生・若年層',role:'トレンド感があり共感しやすいビジュアルを使い、SNSでシェアしたくなるようなポップなアプローチで' },
+    { id:'t8',  name:'クリエイター',role:'インスピレーションを刺激する独創的なレイアウトと余白の美学を活かして、創造性を引き出す表現で' },
+    { id:'t9',  name:'海外・多文化',role:'特定の文化・言語に依存しないアイコンや図解を用い、多言語展開を前提としたユニバーサルデザインで' },
+    { id:'t10', name:'エンジニア',  role:'技術的な詳細が瞬時に理解でき、無駄な装飾を省いた機能美あふれる効率的なレイアウトで' },
+];
+
+const themes = [
+    { id: 'cool',      name: 'クール・モダン',       icon: '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>' },
+    { id: 'elegant',   name: 'エレガント・高級感',   icon: '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143z" /></svg>' },
+    { id: 'natural',   name: 'ナチュラル・和風',     icon: '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>' },
+    { id: 'pop',       name: 'カジュアル・ポップ',   icon: '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>' },
+    { id: 'energetic', name: 'エネルギッシュ・ビビッド', icon: '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>' },
+    { id: 'cute',      name: '清々しさ・可愛さ',     icon: '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>' }
+];
+
+const colorCategories = [
+    { id:'white',  name:'ホワイト', h:0,   s:0,   l:100, bg:'#ffffff' },
+    { id:'gray',   name:'グレイ',   h:210, s:10,  l:60,  bg:'#9ca3af' },
+    { id:'black',  name:'ブラック', h:210, s:15,  l:10,  bg:'#0f172a' },
+    { id:'blue',   name:'ブルー',   h:210, s:80,  l:60,  bg:'#3b82f6' },
+    { id:'green',  name:'グリーン', h:130, s:70,  l:36,  bg:'#16a34a' },
+    { id:'yellow', name:'イエロー', h:60,  s:100, l:50,  bg:'#ffff00' },
+    { id:'red',    name:'レッド',   h:350, s:80,  l:51,  bg:'#dc2626' },
+    { id:'purple', name:'パープル', h:270, s:70,  l:58,  bg:'#7c3aed' },
+];
+
+function hslToHex(h, s, l) {
+    l /= 100;
+    const a = s * Math.min(l, 1 - l) / 100;
+    const f = n => {
+        const k = (n + h / 30) % 12;
+        const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+        return Math.round(255 * color).toString(16).padStart(2, '0');
+    };
+    return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+}
+
+// ── 行動経済学・UI理論に基づく完全刷新版 配色ロジック ──
+function generatePalettes() {
+    const generated = [];
+    colorCategories.forEach(cat => {
+        themes.forEach(theme => {
+            [3, 4].forEach(count => {
+                for (let i = 0; i < 20; i++) {
+                    let col = i % 5; 
+                    let row = Math.floor(i / 5); 
+
+                    let isWhite = cat.id === 'white';
+                    let isBlack = cat.id === 'black';
+                    let isGray  = cat.id === 'gray';
+                    let isMono  = isWhite || isBlack || isGray;
+
+                    let baseH, baseS, baseL;
+                    let mainH, mainS, mainL;
+                    let accentH, accentS, accentL;
+
+                    // ==========================================
+                    // 1. ベースカラーの決定 (完全固定とテーマ適合)
+                    // ==========================================
+                    if (isMono) {
+                        if (isWhite) {
+                            baseH = 0; baseS = 0; baseL = 100; // 常に純白 #FFFFFF
+                        } else if (isBlack) {
+                            baseH = 210; baseS = 47; baseL = 11; // 常にリッチブラック #0F172A
+                        } else if (isGray) {
+                            baseH = [210, 30, 260, 0][row];
+                            baseS = [8, 12, 10, 5][row];
+                            baseL = [92, 85, 30, 60][row]; 
+                        }
+                    } else {
+                        // 有彩色の場合は基準カラー（色相・彩度・明度）を尊重し、範囲内で微調整してベース色にする
+                        baseH = cat.h;
+                        let targetS = cat.s; 
+                        let targetL = cat.l;
+
+                        // 行（バリエーション）によって色相をわずかにシフト
+                        // row 0: スタンダード (基準色ほぼそのまま)
+                        // row 1: フレッシュ (色相+10度)
+                        // row 2: ディープ (色相-10度)
+                        // row 3: ニュアンス (色相+5度)
+                        let hShift = [0, 10, -10, 5][row];
+                        baseH = (baseH + hShift + 360) % 360;
+
+                        // テーマによる係数（大きく色を変えず、トーンの傾向だけ乗せる）
+                        let sMult = 1.0, lOffset = 0;
+                        switch(theme.id) {
+                            case 'cool':      sMult = 0.8; lOffset = 5;  break;
+                            case 'elegant':   sMult = 0.6; lOffset = -15; break;
+                            case 'natural':   sMult = 0.7; lOffset = 5;  break;
+                            case 'pop':       sMult = 1.0; lOffset = 0;  break;
+                            case 'energetic': sMult = 1.1; lOffset = -5; break;
+                            case 'cute':      sMult = 0.7; lOffset = 15; break;
+                        }
+
+                        // 行（バリエーション）ごとの彩度・明度調整
+                        let rowSMult = [1.0, 1.05, 1.1, 0.8][row];
+                        let rowLOffset = [0, 10, -15, 5][row];
+
+                        baseS = targetS * sMult * rowSMult;
+                        baseL = targetL + lOffset + rowLOffset;
+                        
+                        // 明度が極端になりすぎて白飛びや黒潰れし、元の色が分からなくなるのを防ぐ
+                        baseS = Math.min(100, Math.max(10, baseS));
+                        baseL = Math.min(92, Math.max(20, baseL));
+                    }
+
+                    // ==========================================
+                    // 2. メイン・アクセントの色相(H)の決定
+                    // ==========================================
+                    let hueTarget = isMono ? 0 : baseH;
+                    
+                    if (isMono) {
+                        // 白・黒・グレーベースの場合、メインは「テーマを象徴する有彩色」を起点にする
+                        switch(theme.id) {
+                            case 'cool': hueTarget = 210; break;      // Cyan/Blue系
+                            case 'elegant': hueTarget = 40; break;    // Gold系
+                            case 'natural': hueTarget = 100; break;   // Matcha Green系
+                            case 'pop': hueTarget = 35; break;        // Orange系
+                            case 'energetic': hueTarget = 75; break;  // Lime系
+                            case 'cute': hueTarget = 340; break;      // Pink/Lavender系
+                        }
+                        // rowによって色相を大きくずらし、多彩なバリエーションを出す
+                        hueTarget = (hueTarget + row * 40) % 360;
+                    }
+
+                    // col(0-4) に基づく配色理論（行動経済学的トリガー）
+                    switch(col) {
+                        case 0: // 王道（ベース同系 or テーマ推奨）
+                            mainH = hueTarget;
+                            accentH = (hueTarget + 180) % 360; // アクセントは補色
+                            if (theme.id === 'elegant') accentH = 40; // エレガントのアクセントはゴールド強制
+                            if (theme.id === 'cool') accentH = 190; // クールのアクセントはシアン強制
+                            break;
+                        case 1: // 類似色（調রাপ和）
+                            mainH = (hueTarget + 30) % 360;
+                            accentH = (hueTarget - 30 + 360) % 360;
+                            break;
+                        case 2: // スプリット（目立たせつつ調和）
+                            mainH = (hueTarget + 150) % 360;
+                            accentH = (hueTarget + 210) % 360;
+                            break;
+                        case 3: // トライアド（躍動感）
+                            mainH = (hueTarget + 120) % 360;
+                            accentH = (hueTarget + 240) % 360;
+                            break;
+                        case 4: // 補色・アレンジ（強烈な対比）
+                            mainH = (hueTarget + 180) % 360;
+                            accentH = (hueTarget + 45) % 360;
+                            break;
+                    }
+
+                    // ==========================================
+                    // 3. メイン・アクセントのトーン（S・L）の決定
+                    // ==========================================
+                    let isDarkBg = baseL <= 50;
+                    let baseMainS = isMono ? 85 : cat.s; 
+                    
+                    switch(theme.id) {
+                        case 'cool':
+                            mainS = isMono ? (30 + col * 5) : Math.min(baseMainS, 60);
+                            mainL = isDarkBg ? 75 : 30; // 暗い背景には明るいSlateBlueなど
+                            accentS = 80;
+                            accentL = isDarkBg ? 65 : 45; // Electric Cyan
+                            break;
+                        case 'elegant':
+                            mainS = isMono ? (15 + col * 5) : Math.min(baseMainS, 50);
+                            mainL = isDarkBg ? 65 : 25; // Dark Grey / Silver
+                            accentS = 60;
+                            accentL = isDarkBg ? 65 : 45; // Champagne
+                            if (col === 0 && isMono) { mainS = 0; mainL = isDarkBg ? 30 : 80; } // 王道はモノトーンで締める
+                            break;
+                        case 'natural':
+                            mainS = isMono ? (25 + col * 5) : Math.min(baseMainS, 60);
+                            mainL = isDarkBg ? 75 : 35; // Matcha
+                            accentS = 50;
+                            accentL = isDarkBg ? 65 : 50; // Terra Cotta
+                            break;
+                        case 'pop':
+                            mainS = isMono ? 85 : Math.max(baseMainS, 75); 
+                            mainL = isDarkBg ? 70 : 40; // Vitamin Orange
+                            accentS = 90;
+                            accentL = isDarkBg ? 60 : 45; // Turquoise
+                            break;
+                        case 'energetic':
+                            mainS = isMono ? 100 : Math.max(baseMainS, 90);
+                            mainL = isDarkBg ? 65 : 40; // Neon Lime etc
+                            accentS = 100;
+                            accentL = isDarkBg ? 55 : 45; // Hot Pink etc
+                            break;
+                        case 'cute':
+                            mainS = isMono ? 50 : Math.min(baseMainS, 70);
+                            mainL = isDarkBg ? 85 : 55; // Pale Lavender
+                            accentS = 65;
+                            accentL = isDarkBg ? 75 : 60; // Fresh Mint
+                            break;
+                    }
+                    
+                    mainS = Math.min(100, Math.max(0, mainS));
+                    mainL = Math.min(100, Math.max(0, mainL));
+
+                    // ==========================================
+                    // 4. サブカラーの決定 (可読性・アクセシビリティ担保)
+                    // ==========================================
+                    let subH = mainH;
+                    let subS, subL;
+
+                    switch(theme.id) {
+                        case 'cool': subS = mainS * 0.4; subL = isDarkBg ? 40 : 70; break;
+                        case 'elegant': subS = 10; subL = isDarkBg ? 45 : 30; break;
+                        case 'natural': subS = mainS * 0.6; subL = isDarkBg ? 50 : 40; break; 
+                        case 'pop': subS = mainS * 0.7; subL = isDarkBg ? 35 : 75; break; 
+                        case 'energetic': subS = 0; subL = isDarkBg ? 90 : 10; break; 
+                        case 'cute': subS = mainS * 0.5; subL = isDarkBg ? 85 : 70; break; 
+                    }
+                    
+                    // 背景(Base)とのコントラスト比を確保
+                    if (isDarkBg) {
+                        subL = Math.max(subL, baseL + 35);
+                    } else {
+                        subL = Math.min(subL, baseL - 35);
+                    }
+                    subL = Math.min(100, Math.max(0, subL));
+
+                    // ==========================================
+                    // 5. 名前生成
+                    // ==========================================
+                    let colNames = ["王道・推奨", "類似色", "スプリット", "トライアド", "補色"];
+                    const rowNames = ["⭐️スタンダード", "フレッシュ", "ディープ", "ニュアンス"];
+                    
+                    if (isMono) {
+                        colNames = ["パターンA", "パターンB", "パターンC", "パターンD", "パターンE"];
+                    }
+
+                    generated.push({
+                        id: `p_${count}_${cat.id}_${theme.id}_${i}`,
+                        catId: cat.id,
+                        themeId: theme.id,
+                        colorCount: count,
+                        name: `${rowNames[row]} (${colNames[col]})`,
+                        base: isWhite ? '#FFFFFF' : (isBlack ? '#0F172A' : hslToHex(baseH, baseS, baseL)),
+                        main: hslToHex(mainH, mainS, mainL),
+                        sub: count === 4 ? hslToHex(subH, subS, subL) : null,
+                        accent: hslToHex(accentH, accentS, accentL)
+                    });
+                }
+            });
+        });
+    });
+    return generated;
+}
+const palettes = generatePalettes();
+
+// ══════════════════════════════════════════════════════════
+// 3. STATE
+// ══════════════════════════════════════════════════════════
+let state = {
+    styleId:     styles[0].id,
+    colorCount:  3,
+    colorFilter: 'white',
+    colorTheme:  'cool', // 初期テーマ
+    paletteId:   null,
+    targetId:    targets[0].id,
+    styleCat:    'すべて',
+    custom: {
+        base:   '#FFFFFF',
+        main:   '#1E293B',
+        sub:    '#CBD5E1',
+        accent: '#3B82F6',
+    },
+};
+
+const initPalette = palettes.find(p => p.catId === state.colorFilter && p.themeId === state.colorTheme && p.colorCount === state.colorCount);
+if (initPalette) state.paletteId = initPalette.id;
+
+// ══════════════════════════════════════════════════════════
+// 4. RENDER FUNCTIONS
+// ══════════════════════════════════════════════════════════
+
+// ── カテゴリ別カラー定義 ──
+const catColor = {
+    'ビジネス・ロジカル':       { bg:'#3b82f6', border:'#3b82f6' },
+    'エディトリアル・ナラティブ': { bg:'#8b5cf6', border:'#8b5cf6' },
+    'ミニマル・アート':          { bg:'#f43f5e', border:'#f43f5e' },
+    'ナチュラル・オーガニック':  { bg:'#10b981', border:'#10b981' },
+    'デジタル・インパクト':      { bg:'#6366f1', border:'#6366f1' },
+};
+
+// ── カテゴリフィルターバー (タブ1列化) ──
+const styleCats = ['すべて', ...new Set(styles.map(s => s.category))];
+function renderStyleCatBar() {
+    const bar = document.getElementById('style-cat-bar');
+    bar.innerHTML = '';
+    styleCats.forEach(cat => {
+        const isAll  = cat === 'すべて';
+        const active = state.styleCat === cat;
+        const cc = catColor[cat];
+        const btn = document.createElement('button');
+
+        if (active && !isAll && cc) {
+            btn.style.backgroundColor = cc.bg;
+            btn.style.borderColor     = cc.bg;
+            btn.style.color           = '#ffffff';
+        } else if (active && isAll) {
+            btn.style.backgroundColor = '#1e293b';
+            btn.style.borderColor     = '#1e293b';
+            btn.style.color           = '#ffffff';
+        } else if (!isAll && cc) {
+            btn.style.backgroundColor = '#ffffff';
+            btn.style.borderColor     = cc.bg;
+            btn.style.color           = cc.bg;
+        } else {
+            btn.className = 'bg-white text-slate-500 border-slate-200 hover:border-slate-400 hover:text-slate-700';
+        }
+
+        const baseClass = `cat-btn px-4 py-2 rounded-full border text-sm font-bold transition-all duration-150 flex-shrink-0 ${active ? 'shadow-sm' : 'hover:opacity-80'}`;
+        
+        if (!active && isAll) {
+            btn.className = `${baseClass} bg-white text-slate-500 border-slate-200 hover:border-slate-400 hover:text-slate-700`;
+        } else {
+            btn.className = baseClass;
+        }
+
+        btn.innerHTML = (isAll ? `すべて` : cat);
+        btn.onclick = () => { state.styleCat = cat; renderStyleCatBar(); renderStyleCards(); };
+        bar.appendChild(btn);
+    });
+}
+
+// ── スタイルカード ──
+function renderStyleCards() {
+    const container = document.getElementById('style-container');
+    container.innerHTML = '';
+    const filtered = state.styleCat === 'すべて' ? styles : styles.filter(s => s.category === state.styleCat);
+    filtered.forEach(style => {
+        const el = document.createElement('div');
+        el.className = 'style-card cursor-pointer bg-white rounded-2xl p-4 flex flex-col gap-1.5';
+        el.dataset.id  = style.id;
+        el.dataset.cat = style.category;
+
+        el.innerHTML = `
+            <div class="mb-1">
+                <span class="style-name font-black text-slate-800 text-base leading-tight">${style.name}</span>
+            </div>
+            <p class="text-xs font-medium text-slate-600 leading-relaxed">${style.desc}</p>
+            <div class="flex flex-wrap gap-1 mt-1">
+                ${style.uses.slice(0,3).map(u => `<span class="text-[10px] font-bold text-slate-400 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded">${u}</span>`).join('')}
+            </div>
+        `;
+        el.onclick = () => { state.styleId = style.id; updateUI(); };
+        container.appendChild(el);
+    });
+    highlightStyleCards();
+}
+
+function highlightStyleCards() {
+    document.querySelectorAll('.style-card').forEach(el => {
+        if (el.dataset.id === state.styleId) {
+            el.classList.add('selected-card');
+        } else {
+            el.classList.remove('selected-card');
+        }
+    });
+}
+
+// ── 3色/4色モード ──
+function setMode(count) {
+    state.colorCount = count;
+    const btn4 = document.getElementById('mode-4color');
+    const btn3 = document.getElementById('mode-3color');
+    const desc = document.getElementById('mode-desc');
+    if (count === 3) {
+        btn3.classList.add('active');    btn4.classList.remove('active');
+        btn3.classList.remove('text-slate-600'); btn4.classList.add('text-slate-600');
+        desc.textContent = '割合：ベース70% / メイン25% / アクセント5%';
+    } else {
+        btn4.classList.add('active');    btn3.classList.remove('active');
+        btn4.classList.remove('text-slate-600'); btn3.classList.add('text-slate-600');
+        desc.textContent = '割合：ベース60% / メイン25% / サブ10% / アクセント5%';
+    }
+    const first = palettes.find(p => p.catId === state.colorFilter && p.themeId === state.colorTheme && p.colorCount === state.colorCount);
+    if (first) state.paletteId = first.id;
+    renderPalettes();
+    updateUI();
+}
+document.getElementById('mode-4color').onclick = () => setMode(4);
+document.getElementById('mode-3color').onclick = () => setMode(3);
+
+// ── ② カラーフィルターボタン ──
+const filterContainer = document.getElementById('color-filter-container');
+colorCategories.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'color-filter-btn flex items-center justify-center w-full gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold transition-all hover:bg-slate-50 shadow-sm';
+    btn.dataset.id = cat.id;
+    const dot = document.createElement('span');
+    dot.className = `block w-3.5 h-3.5 rounded-full border flex-shrink-0 ${cat.id === 'white' ? 'border-slate-300' : 'border-black/10'}`;
+    dot.style.backgroundColor = cat.bg; 
+    btn.appendChild(dot);
+    btn.appendChild(document.createTextNode(cat.name));
+    btn.onclick = () => {
+        state.colorFilter = cat.id;
+        const first = palettes.find(p => p.catId === cat.id && p.themeId === state.colorTheme && p.colorCount === state.colorCount);
+        if (first) state.paletteId = first.id;
+        renderPalettes();
+        updateUI();
+    };
+    filterContainer.appendChild(btn);
+});
+
+// ── ③ 配色イメージ（テーマ）ボタン ──
+const themeContainer = document.getElementById('theme-filter-container');
+themes.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'theme-btn flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 bg-white text-sm font-bold transition-all hover:bg-slate-50 shadow-sm';
+    btn.dataset.id = t.id;
+    btn.innerHTML = `<span class="opacity-60">${t.icon}</span> ${t.name}`;
+    btn.onclick = () => {
+        state.colorTheme = t.id;
+        const first = palettes.find(p => p.catId === state.colorFilter && p.themeId === t.id && p.colorCount === state.colorCount);
+        if (first) state.paletteId = first.id;
+        renderPalettes();
+        updateUI();
+    };
+    themeContainer.appendChild(btn);
+});
+
+// ── ④ パレット一覧 ──
+function renderPalettes() {
+    const container = document.getElementById('palette-container');
+    const noMsg = document.getElementById('no-palette-msg');
+    const countEl = document.getElementById('palette-count');
+    container.innerHTML = '';
+    const filtered = palettes.filter(p => p.catId === state.colorFilter && p.themeId === state.colorTheme && p.colorCount === state.colorCount);
+    countEl.textContent = `全${filtered.length + 1}パターン`;
+    if (filtered.length === 0) { noMsg.classList.remove('hidden'); return; }
+    noMsg.classList.add('hidden');
+
+    filtered.forEach(pal => {
+        const el = document.createElement('div');
+        el.className = 'palette-card cursor-pointer bg-white border-2 border-slate-200 rounded-xl p-2.5 group';
+        el.dataset.id = pal.id;
+        const baseW = pal.colorCount === 4 ? '60%' : '70%';
+        const subHtml = pal.colorCount === 4 && pal.sub
+            ? `<div style="width:10%;background:${pal.sub}" title="サブ:${pal.sub}"></div>` : '';
+        el.innerHTML = `
+            <p class="text-[10px] font-bold text-slate-700 truncate mb-2 group-hover:text-blue-600 transition-colors" title="${pal.name}">${pal.name}</p>
+            <div class="h-9 w-full flex rounded-lg overflow-hidden border border-slate-200/80 shadow-sm">
+                <div style="width:${baseW};background:${pal.base}" title="ベース:${pal.base}"></div>
+                <div style="width:25%;background:${pal.main}" title="メイン:${pal.main}"></div>
+                ${subHtml}
+                <div style="width:5%;background:${pal.accent}" title="アクセント:${pal.accent}"></div>
+            </div>
+        `;
+        el.onclick = () => { state.paletteId = pal.id; updateUI(); };
+        container.appendChild(el);
+    });
+
+    // ── カスタムカード（21個目） ──
+    addCustomCard(container);
+}
+
+function addCustomCard(container) {
+    const customId = 'custom';
+    const el = document.createElement('div');
+    el.className = 'palette-card cursor-pointer bg-white border-2 border-dashed border-slate-300 rounded-xl p-2.5 group';
+    el.dataset.id = customId;
+
+    const cs = state.custom;
+    const baseW = state.colorCount === 4 ? '60%' : '70%';
+
+    el.innerHTML = `
+        <p class="text-[10px] font-bold text-blue-600 truncate mb-2 flex items-center gap-1">
+            <span>✏️</span> カスタム編集
+        </p>
+        <div class="h-9 w-full flex rounded-lg overflow-hidden border border-slate-200/80 shadow-sm">
+            <div id="custom-bar-base"   style="width:${baseW};background:${cs.base}" title="ベース"></div>
+            <div id="custom-bar-main"   style="width:25%;background:${cs.main}" title="メイン"></div>
+            ${state.colorCount === 4 ? `<div id="custom-bar-sub" style="width:10%;background:${cs.sub}" title="サブ"></div>` : ''}
+            <div id="custom-bar-accent" style="width:5%;background:${cs.accent}" title="アクセント"></div>
+        </div>
+        <div class="mt-2 grid grid-cols-${state.colorCount === 4 ? '4' : '3'} gap-1">
+            <div>
+                <input type="color" id="cp-base" value="${cs.base}"
+                    class="w-full h-5 rounded cursor-pointer border-0 p-0 block" title="ベースカラーを選択">
+            </div>
+            <div>
+                <input type="color" id="cp-main" value="${cs.main}"
+                    class="w-full h-5 rounded cursor-pointer border-0 p-0 block" title="メインカラーを選択">
+            </div>
+            ${state.colorCount === 4 ? `
+            <div>
+                <input type="color" id="cp-sub" value="${cs.sub}"
+                    class="w-full h-5 rounded cursor-pointer border-0 p-0 block" title="サブカラーを選択">
+            </div>` : ''}
+            <div>
+                <input type="color" id="cp-accent" value="${cs.accent}"
+                    class="w-full h-5 rounded cursor-pointer border-0 p-0 block" title="アクセントカラーを選択">
+            </div>
+        </div>
+    `;
+
+    el.onclick = (e) => {
+        if (e.target.type === 'color') return; 
+        state.paletteId = customId;
+        updateUI();
+    };
+
+    el.addEventListener('input', (e) => {
+        if (e.target.id === 'cp-base')   { state.custom.base   = e.target.value; }
+        if (e.target.id === 'cp-main')   { state.custom.main   = e.target.value; }
+        if (e.target.id === 'cp-sub')    { state.custom.sub    = e.target.value; }
+        if (e.target.id === 'cp-accent') { state.custom.accent = e.target.value; }
+        const bb = document.getElementById('custom-bar-base');
+        const mb = document.getElementById('custom-bar-main');
+        const sb = document.getElementById('custom-bar-sub');
+        const ab = document.getElementById('custom-bar-accent');
+        if (bb) bb.style.background = state.custom.base;
+        if (mb) mb.style.background = state.custom.main;
+        if (sb) sb.style.background = state.custom.sub;
+        if (ab) ab.style.background = state.custom.accent;
+        if (state.paletteId === customId) updateUI();
+    });
+
+    container.appendChild(el);
+}
+
+// ── ターゲット ──
+const targetContainer = document.getElementById('target-container');
+targets.forEach(t => {
+    const el = document.createElement('button');
+    el.className = 'target-card flex-1 cursor-pointer bg-white border-2 border-slate-200 text-slate-600 px-1 md:px-2 py-1.5 md:py-2 rounded-full text-[10px] xl:text-xs font-bold transition-all hover:bg-slate-50 hover:border-slate-400 whitespace-nowrap text-center';
+    el.dataset.id = t.id;
+    el.textContent = t.name;
+    el.onclick = () => { state.targetId = t.id; updateUI(); };
+    targetContainer.appendChild(el);
+});
+
+// ── 言語選択 ──
+document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        activeLang = btn.dataset.lang;
+        document.querySelectorAll('.lang-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.lang === activeLang);
+            b.classList.toggle('text-slate-500', b.dataset.lang !== activeLang);
+        });
+        updateUI();
+    });
+});
+
+// ══════════════════════════════════════════════════════════
+// 5. UPDATE UI (The Core)
+// ══════════════════════════════════════════════════════════
+function luma(hex) {
+    const r = parseInt(hex.substr(1,2),16);
+    const g = parseInt(hex.substr(3,2),16);
+    const b = parseInt(hex.substr(5,2),16);
+    return (r*299 + g*587 + b*114) / 1000;
+}
+
+function updateUI() {
+    highlightStyleCards();
+
+    const s  = styles.find(x => x.id === state.styleId);
+    let p;
+    if (state.paletteId === 'custom') {
+        p = { colorCount: state.colorCount, name: 'カスタム', ...state.custom };
+    } else {
+        p = palettes.find(x => x.id === state.paletteId);
+    }
+    const t  = targets.find(x => x.id === state.targetId);
+    
+    const progStyle  = document.getElementById('prog-style');
+    const progPalette= document.getElementById('prog-palette');
+    const progTarget = document.getElementById('prog-target');
+    if (s) { progStyle.className   = 'px-2 py-1 rounded-md bg-blue-600 text-white font-bold text-xs transition-all'; progStyle.textContent   = `✓ ${s.name}`; }
+    if (p) { progPalette.className = 'px-2 py-1 rounded-md bg-blue-600 text-white font-bold text-xs transition-all'; progPalette.textContent = `✓ ${p.name}`; }
+    if (t) { progTarget.className  = 'px-2 py-1 rounded-md bg-blue-600 text-white font-bold text-xs transition-all'; progTarget.textContent  = `✓ ${t.name}`; }
+
+    // カラーフィルター
+    document.querySelectorAll('.color-filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.id === state.colorFilter);
+        if (btn.dataset.id !== state.colorFilter) {
+            btn.classList.add('border-slate-200','bg-white');
+            btn.style.backgroundColor = '';
+            btn.style.borderColor = '';
+            btn.style.color = '';
+            btn.style.boxShadow = '';
+        } else {
+            btn.classList.remove('border-slate-200','bg-white');
+        }
+    });
+
+    // テーマフィルター
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.id === state.colorTheme);
+        if (btn.dataset.id !== state.colorTheme) {
+            btn.classList.add('border-slate-200','bg-white');
+            btn.style.backgroundColor = '';
+            btn.style.borderColor = '';
+            btn.style.color = '';
+            btn.style.boxShadow = '';
+            const svg = btn.querySelector('span');
+            if (svg) svg.classList.add('opacity-60');
+        } else {
+            btn.classList.remove('border-slate-200','bg-white');
+            const svg = btn.querySelector('span');
+            if (svg) svg.classList.remove('opacity-60');
+        }
+    });
+
+    // パレットカード
+    document.querySelectorAll('.palette-card').forEach(el => {
+        el.classList.toggle('selected-card', el.dataset.id === state.paletteId);
+    });
+
+    // ターゲットカード
+    document.querySelectorAll('.target-card').forEach(el => {
+        const active = el.dataset.id === state.targetId;
+        el.classList.toggle('bg-blue-600', active);
+        el.classList.toggle('text-white',  active);
+        el.classList.toggle('border-blue-600', active);
+        el.classList.toggle('bg-white',       !active);
+        el.classList.toggle('text-slate-600', !active);
+        el.classList.toggle('border-slate-200',!active);
+    });
+
+    // ガイドバー
+    if (p) {
+        const baseBar   = document.getElementById('guide-bar-base');
+        const mainBar   = document.getElementById('guide-bar-main');
+        const subBar    = document.getElementById('guide-bar-sub');
+        const accentBar = document.getElementById('guide-bar-accent');
+        const subWrap   = document.getElementById('label-sub-wrap');
+
+        baseBar.style.backgroundColor   = p.base;
+        mainBar.style.backgroundColor   = p.main;
+        accentBar.style.backgroundColor = p.accent;
+        baseBar.style.color   = luma(p.base)   > 128 ? '#334155' : '#f8fafc';
+        mainBar.style.color   = luma(p.main)   > 128 ? '#334155' : '#f8fafc';
+        accentBar.style.color = luma(p.accent) > 128 ? '#334155' : '#f8fafc';
+
+        document.getElementById('guide-dot-base').style.backgroundColor   = p.base;
+        document.getElementById('guide-dot-main').style.backgroundColor   = p.main;
+        document.getElementById('guide-dot-accent').style.backgroundColor = p.accent;
+
+        if (p.colorCount === 3) {
+            baseBar.style.width = '70%'; baseBar.textContent = 'ベース 70%';
+            mainBar.style.width = '25%'; mainBar.textContent = 'メイン';
+            subBar.style.width  = '0%';  subBar.textContent  = '';
+            accentBar.style.width = '5%'; accentBar.textContent = 'アクセント';
+            subWrap.classList.add('opacity-30','grayscale');
+        } else {
+            subBar.style.backgroundColor = p.sub;
+            subBar.style.color = luma(p.sub) > 128 ? '#334155' : '#f8fafc';
+            document.getElementById('guide-dot-sub').style.backgroundColor = p.sub;
+            baseBar.style.width = '60%';  baseBar.textContent = 'ベース 60%';
+            mainBar.style.width = '25%';  mainBar.textContent = 'メイン';
+            subBar.style.width  = '10%';  subBar.textContent  = 'サブ';
+            accentBar.style.width = '5%'; accentBar.textContent = 'アクセント';
+            subWrap.classList.remove('opacity-30','grayscale');
+        }
+    }
+
+    const summaryEl = document.getElementById('summary-text');
+    if (s && p && t) {
+        const langLabel = langConfig[activeLang].label;
+        summaryEl.innerHTML = `<span class="text-blue-600">${s.name}</span> × <span class="text-blue-600">${p.colorCount}色(${p.name})</span> × <span class="text-blue-600">${t.name}</span> <span class="text-slate-400 text-xs ml-1">/ ${langLabel}</span>`;
+    }
+}
+
+// ══════════════════════════════════════════════════════════
+// 6. PROMPT GENERATION
+// ══════════════════════════════════════════════════════════
+function generatePrompt() {
+    const s = styles.find(x => x.id === state.styleId);
+    const t = targets.find(x => x.id === state.targetId);
+    if (!s || !t) return '全ての項目を選択してください。';
+
+    let p;
+    if (state.paletteId === 'custom') {
+        p = {
+            colorCount: state.colorCount,
+            name: 'カスタム',
+            base:   state.custom.base,
+            main:   state.custom.main,
+            sub:    state.custom.sub,
+            accent: state.custom.accent,
+        };
+    } else {
+        p = palettes.find(x => x.id === state.paletteId);
+    }
+    if (!p) return '全ての項目を選択してください。';
+
+    const langInstruction = langConfig[activeLang].instruction;
+
+    let colorSpec = `【配色構成のルール】
+1. 使用色数の上限：指定した${p.colorCount}色は「全ページを通した最大使用色数」です。1スライド内で無理に全色を使う必要はありません。ベースカラーとメインカラーの2色のみで構成するスライドがあっても構いません。画面全体のまとまりと余白の美しさを最優先してください。
+2. アクセントカラーの限定使用：アクセントカラー（${p.accent}）は装飾目的で無闇に使用しないでください。スライドの内容と文脈を読み取り、「最も強調すべき重要なデータ・結論・キーワード・CTA」であると判断した箇所にのみ限定して論理的に使用してください。
+
+【${p.colorCount}色構成】
+  1. ベースカラー（背景・余白の主体）    : ${p.base}
+  2. メインカラー（テキスト・見出し・輪郭線・線）    : ${p.main}`;
+    if (p.colorCount === 4) {
+        colorSpec += `\n  3. サブカラー（図表・補足情報・第2背景）: ${p.sub}`;
+        colorSpec += `\n  4. アクセントカラー（最重要箇所・CTA）  : ${p.accent}`;
+    } else {
+        colorSpec += `\n  3. アクセントカラー（最重要箇所・CTA）  : ${p.accent}`;
+    }
+
+    const usesStr = s.uses.join('・');
+
+    return `あなたはプロのプレゼンテーションデザイナーです。
+以下の設定・ルールを厳守してスライド資料またはUI画面をデザイン・生成してください。
+【最重要】以下の【配色指定】は最優先事項であり、スタイルの再現よりも優先されます。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+【言語ルール】
+${langInstruction}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+【デザインスタイル】
+スタイル名    : ${p.colorCount}色限定の${s.name}（リソグラフ・シルクスクリーン・多色刷り風）
+推奨用途      : ${usesStr}
+スタイル指示  : ${s.part1}
+【重要】影やハイライトに、黒・白・グレーなどの無彩色を使用することを完全に禁止します。
+影はグラデーションではなくフラットなベタ塗りで表現し、指定された${p.colorCount}色のみで構成してください。
+(No black, no white, no grayscale, no shading, no gradient)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+【配色指定】（テーマ: ${p.name}）
+以下の${p.colorCount}色以外の色（黒・白・グレーを含む）の使用を固く禁じます。
+画像内のすべての要素（キャラクターの肌、目、髪、背景、輪郭線、テキスト、図形など）を以下の${p.colorCount}色のみで塗り分けてください。
+
+${colorSpec}
+
+※上記カラーコードを厳守し、指定外の色は使用禁止。
+※アンチエイリアスやブレンドによる中間色の発生も可能な限り避けてください。
+※すべての輪郭線（アウトライン）をメインカラー（${p.main}）で描画してください。黒い線は禁止です。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+【レイアウト構成】
+${s.part2}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+【ターゲット・受け手】
+${t.role}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+【共通品質ルール】
+・フォントサイズは見出し28pt以上・本文14pt以上を維持すること
+・1スライドに詰め込みすぎず、1スライド1メッセージを原則とすること
+・コントラスト比はWCAG AA基準（4.5:1以上）を満たすこと
+・テキスト・数値・グラフはすべて指定言語で統一すること
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+}
+
+// ══════════════════════════════════════════════════════════
+// 7. COPY BUTTON & TOAST
+// ══════════════════════════════════════════════════════════
+function showToast(msg, isError = false) {
+    const toast    = document.getElementById('toast');
+    const titleEl  = document.getElementById('toast-title');
+    const msgEl    = document.getElementById('toast-msg');
+    const iconEl   = document.getElementById('toast-icon');
+    titleEl.textContent = isError ? 'エラー' : msg;
+    msgEl.textContent   = isError ? 'コピーに失敗しました' : 'クリップボードに保存しました';
+    iconEl.className = `w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${isError ? 'bg-red-500' : 'bg-green-500'}`;
+    toast.classList.remove('-translate-y-[200%]','opacity-0');
+    toast.classList.add('translate-y-0','opacity-100');
+    setTimeout(() => {
+        toast.classList.remove('translate-y-0','opacity-100');
+        toast.classList.add('-translate-y-[200%]','opacity-0');
+    }, 3000);
+}
+
+document.getElementById('copy-btn').addEventListener('click', () => {
+    const btn = document.getElementById('copy-btn');
+    const orig = btn.innerHTML;
+    const text = generatePrompt();
+
+    const doCopy = () => {
+        if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(text)
+                .then(()  => showToast('コピー完了！'))
+                .catch(()  => fallback());
+        } else { fallback(); }
+    };
+    const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('コピー完了！'); }
+        catch(e) { showToast('失敗', true); }
+        document.body.removeChild(ta);
+    };
+
+    doCopy();
+    btn.innerHTML = `<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg> 処理中...`;
+    setTimeout(() => {
+        btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg> コピーしました`;
+        btn.style.background = 'linear-gradient(to right, #16a34a, #15803d)';
+        setTimeout(() => {
+            btn.innerHTML = orig;
+            btn.style.background = '';
+        }, 2000);
+    }, 200);
+});
+
+// ══════════════════════════════════════════════════════════
+// 8. INITIAL RENDER
+// ══════════════════════════════════════════════════════════
+renderStyleCatBar();
+renderStyleCards();
+setMode(3);
+
+}); // DOMContentLoaded
+</script>
+</body>
+</html>
